@@ -15,6 +15,7 @@ export * from "./feedback.js";
 export * from "./filters.js";
 export * from "./identity.js";
 export * from "./jobs.js";
+export * from "./privacy.js";
 export * from "./search.js";
 export * from "./shared.js";
 export * from "./utils.js";

@@ -87,6 +87,47 @@ describe("cursor pagination (company.tam_by_people)", () => {
   });
 });
 
+describe("cursor pagination (privacy.opt_outs)", () => {
+  it("sends the paging keys as query parameters and stops on cursor: null", async () => {
+    const queries: string[] = [];
+    server.use(
+      http.get(`${BASE}/v2/privacy/opt-outs`, ({ request }) => {
+        const url = new URL(request.url);
+        queries.push(url.search);
+        if (!url.searchParams.get("cursor")) {
+          return HttpResponse.json({ results: [{ id: "o1" }, { id: "o2" }], cursor: "oo2" });
+        }
+        return HttpResponse.json({ results: [{ id: "o3" }], cursor: null });
+      }),
+    );
+
+    const ids: Array<string | null | undefined> = [];
+    for await (const optOut of client().privacy.opt_outs({ max_results: 2 })) {
+      ids.push(optOut.id);
+    }
+
+    expect(ids).toEqual(["o1", "o2", "o3"]);
+    expect(queries).toEqual(["?max_results=2", "?max_results=2&cursor=oo2"]);
+  });
+
+  it("keeps max_items off the wire and stops once it is reached", async () => {
+    const queries: string[] = [];
+    server.use(
+      http.get(`${BASE}/v2/privacy/opt-outs`, ({ request }) => {
+        queries.push(new URL(request.url).search);
+        return HttpResponse.json({ results: [{ id: "o1" }, { id: "o2" }], cursor: "next" });
+      }),
+    );
+
+    const page = client().privacy.opt_outs({ cursor: "start", max_items: 1 });
+    const ids: Array<string | null | undefined> = [];
+    for await (const optOut of page) ids.push(optOut.id);
+
+    expect(ids).toEqual(["o1"]);
+    expect(queries).toEqual(["?cursor=start"]);
+  });
+});
+
 describe("cursor pagination (search.people)", () => {
   // Page 1 -> cursor "c2"; page 2 -> cursor null (terminate).
   function install(bodies: Array<{ cursor?: string | null }>): void {

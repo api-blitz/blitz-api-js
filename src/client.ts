@@ -20,6 +20,7 @@ import { EnrichmentResource } from "./resources/enrichment.js";
 import { FeedbackResource } from "./resources/feedback.js";
 import { IdentityResource } from "./resources/identity.js";
 import { JobsResource } from "./resources/jobs.js";
+import { PrivacyResource } from "./resources/privacy.js";
 import { SearchResource } from "./resources/search.js";
 import { UtilsResource } from "./resources/utils.js";
 import type { RequestOptions } from "./types/filters.js";
@@ -85,6 +86,7 @@ export class BlitzAPI {
   #changelog?: ChangelogResource;
   #feedback?: FeedbackResource;
   #identity?: IdentityResource;
+  #privacy?: PrivacyResource;
 
   constructor(options: BlitzAPIOptions = {}) {
     const apiKey = options.api_key ?? globalThis.process?.env?.[C.API_KEY_ENV_VAR];
@@ -235,6 +237,12 @@ export class BlitzAPI {
   get identity(): IdentityResource {
     this.#identity ??= new IdentityResource(this);
     return this.#identity;
+  }
+
+  /** Privacy: the opt-outs of people your account received. */
+  get privacy(): PrivacyResource {
+    this.#privacy ??= new PrivacyResource(this);
+    return this.#privacy;
   }
 }
 

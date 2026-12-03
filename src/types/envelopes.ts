@@ -31,9 +31,9 @@ export const v2_response = <T extends z.ZodRawShape>(shape: T) =>
 /**
  * The paging scalars every cursor endpoint returns alongside its `results`.
  * Spread rather than `.extend()`ed so each envelope keeps the API's own field
- * order.
+ * order. Exported for `OptOutsResponse`, the one cursor response without `fair_usage`.
  */
-const cursor_fields = <T extends z.ZodType>(item: T) => ({
+export const cursor_fields = <T extends z.ZodType>(item: T) => ({
   results: blitzList(item),
   results_length: z.number().nullish(),
   max_results: z.number().nullish(),

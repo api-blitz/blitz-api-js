@@ -21,7 +21,8 @@ changes — it records the design decisions so you don't re-derive them.
 - **Async-only.** One `BlitzAPI` class; methods return a `Promise` (or a `PagePromise`
   for the paginated lists). Uses the global `fetch` (overridable via the `fetch` option).
 - **Pagination** (`src/pagination.ts`): `search.people`/`companies`,
-  `jobs.search`/`company` and `company.tam_by_jobs`/`tam_by_people` (cursor) and
+  `jobs.search`/`company`, `company.tam_by_jobs`/`tam_by_people` and `privacy.opt_outs`
+  (cursor; the one GET sends its paging keys as query parameters via `cursor_query_page`) and
   `search.employee_finder` (page) return a `PagePromise` — `await` for the first `Page`
   (`.data` items, `.response` raw 1:1 body, `has_next_page()`/`get_next_page()`/`iter_pages()`),
   or `for await` to stream all items. Cursor stops on `cursor === null` (and throws on a
@@ -41,8 +42,8 @@ changes — it records the design decisions so you don't re-derive them.
   network blip or an upstream change.
 - **Build response envelopes with the factories in `src/types/envelopes.ts`**, never by
   hand: `v2_response(shape)` for any `/v2` response (it appends the shared `fair_usage`
-  block, so it can't be forgotten; the one exception is `FeedbackResponse`, whose spec
-  `200` schema has no `fair_usage`, listed in the sweep's `NO_FAIR_USAGE` set), `cursor_envelope(item)` for a cursor-paginated one,
+  block, so it can't be forgotten; the exceptions are `FeedbackResponse` and `OptOutsResponse`, whose spec
+  `200` schemas have no `fair_usage`, listed in the sweep's `NO_FAIR_USAGE` set), `cursor_envelope(item)` for a cursor-paginated one,
   `search_envelope(item)` when it also reports `total_results`, `offset_fields(item)`
   spread into the one offset-paginated response. `envelopes.ts` is
   internal — like `models.ts` it is deliberately not re-exported from `types/index.ts`.
