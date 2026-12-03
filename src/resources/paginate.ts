@@ -41,6 +41,22 @@ export function cursor_page<TItem, TResponse extends CursorEnvelope<TItem>>(
   );
 }
 
+/**
+ * GET `path` once per page, walking the response `cursor` until it is `null`. The same
+ * walk as {@link cursor_page}, with the paging keys sent as query parameters.
+ */
+export function cursor_query_page<TItem, TResponse extends CursorEnvelope<TItem>>(
+  client: BlitzAPI,
+  path: string,
+  { max_items, ...params }: CursorPaginatedParams,
+  schema: z.ZodType<TResponse>,
+  options?: RequestOptions,
+): PagePromise<TItem, TResponse> {
+  return make_cursor_page_promise<TItem, TResponse>(params.cursor, max_items, (cursor) =>
+    client.request("GET", path, undefined, schema, options, { ...params, cursor }),
+  );
+}
+
 /** POST `path` once per page, incrementing `page` until it exceeds `total_pages`. */
 export function offset_page<TItem, TResponse extends OffsetEnvelope<TItem>>(
   client: BlitzAPI,

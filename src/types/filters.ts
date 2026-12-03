@@ -681,6 +681,15 @@ export interface FeedbackParams {
 }
 
 /**
+ * Params for `privacy.opt_outs` — the opt-outs of people your account received. Sent as
+ * query parameters. Costs 0 records, whatever the page size.
+ */
+export interface OptOutsParams extends Omit<CursorPaginatedParams, "max_results"> {
+  /** Opt-outs **per page**, 1 to 100 (default 50). A larger value returns `422`. */
+  max_results?: number;
+}
+
+/**
  * Params for `identity.person_match`. Only `last_name` is required; each other field makes
  * the answer more exact. The API rejects any other field. String fields are 1 to 100
  * characters (`first_name`, `last_name`, each keyword) or 1 to 200 (the others).

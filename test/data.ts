@@ -352,6 +352,26 @@ export const FEEDBACK = {
   message: "Thanks, your feedback has been sent to the Blitz team.",
 };
 
+/**
+ * A page of `privacy.opt_outs`: the live spec's example, with fictitious values. It carries
+ * no `fair_usage` block.
+ */
+export const OPT_OUTS = {
+  results: [
+    {
+      id: "0b7f6c1e-2d3a-4c5b-9e8f-7a6b5c4d3e2f",
+      requested_at: "2026-11-06",
+      action: "delete_and_suppress",
+      linkedin_urls: ["https://www.linkedin.com/in/jane-doe"],
+      email_hashes: ["86e0b9e56c17cc4d12387e1949b85053fbe73bc3ce5a1188713a9d300cc6133d"],
+      phone_hashes: ["42d573cfc315801d4cd8eddd5416b416a0bf298b9b9e12d6b07442c91db42bd8"],
+    },
+  ],
+  results_length: 1,
+  max_results: 50,
+  cursor: null,
+};
+
 /** Public changelog: a top-level array of entries, newest-first. */
 export const CHANGELOG = [
   {

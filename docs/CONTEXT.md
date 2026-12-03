@@ -13,7 +13,7 @@
 The official **typed TypeScript SDK for the Blitz API** (https://blitz-api.ai), a
 B2B data / GTM REST API (people & company search, contact enrichment, utilities).
 It is an **idiomatic, async-only port of the Python SDK `blitz-api-py`** and
-behaves the same way over all 24 endpoints. `blitz-api-py` covers the same
+behaves the same way over all 25 endpoints. `blitz-api-py` covers the same
 surface, jobs included — keep the two at parity, and cross-check the sibling SDK
 when changing any endpoint. (As of 2026-10-26 `blitz-api-py` 4.1.0 on `main` carries the
 `fair_usage` / `records_remaining` sync, `tam_by_people`, the `field_of_study` removal and
@@ -67,11 +67,11 @@ Distribution name: **`blitz-api-js`** (npm, unscoped, public).
   usage block — `records_used`, `records_remaining` (`number | "unlimited"`),
   `next_reset_at`, `rate_limit.{requests_per_second,remaining_this_second}`, and
   `request_id`. `rate_limit` is absent on `key-info`, the one endpoint that is not
-  rate limited. The `200` of `/v2/feedback` is the one `/v2` success body without the
-  block (see the 2026-11-23 decision-log entry). Also mirrored in the `x-records-used`/`x-records-remaining` response
+  rate limited. The `200` of `/v2/feedback` and of `/v2/privacy/opt-outs` are the two `/v2`
+  success bodies without the block (see the 2026-11-23 and 2026-12-03 decision-log entries). Also mirrored in the `x-records-used`/`x-records-remaining` response
   headers; the SDK reads neither header.
 
-### Endpoint → method → response model (all 24)
+### Endpoint → method → response model (all 25)
 
 | HTTP | Path | SDK method | Response model |
 | --- | --- | --- | --- |
@@ -99,6 +99,7 @@ Distribution name: **`blitz-api-js`** (npm, unscoped, public).
 | POST | `/v2/feedback` | `feedback.send()` | `FeedbackResponse` |
 | POST | `/v2/identity/person-match` | `identity.person_match()` | `PersonMatchResponse` |
 | POST | `/v2/identity/company-match` | `identity.company_match()` | `CompanyMatchResponse` |
+| GET | `/v2/privacy/opt-outs` | `privacy.opt_outs()` | `OptOutsResponse` |
 
 ### Re-deriving the API surface
 
@@ -174,7 +175,7 @@ break deserialization between SDK releases.
   given) so a stuck stream aborts instead of looping forever; offset stops at
   `page >= total_pages`. `waterfall_icp` is not paginated. The cursor/offset wiring
   lives in two factories (`make_cursor_page_promise`/`make_offset_page_promise`) so
-  all six cursor methods share one path and the guard lives in one place.
+  all seven cursor methods share one path and the guard lives in one place.
   - **`max_results` is page size, not a total** (the API bills 1 record per result
     returned), so `for await` streams every match up to the server limit. The seven
     paginated methods therefore accept a client-side **`max_items`** total cap that
@@ -205,10 +206,10 @@ src/
                   search.*, jobs.* and company.tam_by_* lists. CursorPage/OffsetPage
                   read results/cursor/total_pages straight off the response, via the
                   CursorEnvelope/OffsetEnvelope constraints — no accessor callbacks.
-  resources/      One module per resource namespace (account/search/jobs/company/enrichment/utils/changelog/feedback/identity).
-    paginate.ts   INTERNAL. cursor_page()/offset_page(): the one place a paginated method
+  resources/      One module per resource namespace (account/search/jobs/company/enrichment/utils/changelog/feedback/identity/privacy).
+    paginate.ts   INTERNAL. cursor_page()/cursor_query_page()/offset_page(): the one place a paginated method
                   builds its request — strips max_items, rewrites the paging key, threads
-                  options into every page fetch. The seven paginated methods are one line each.
+                  options into every page fetch. The eight paginated methods are one line each.
   types/
     models.ts     INTERNAL (not re-exported). blitzObject = (shape) => z.looseObject(shape);
                   blitzList(item) = null/undefined-tolerant array field (coerces both to []).
@@ -224,7 +225,7 @@ src/
                   SalesRegion/JobFunction/JobLevel/LastFundingType/Seniority/
                   EmploymentType/WorkArrangement/MxProvider(66). Never hand-edit (see §7).
     filters.ts    Request filter interfaces + *Value aliases + per-method *Params interfaces.
-    account/search/jobs/company/enrichment/utils/changelog/feedback/identity.ts  Response schemas + inferred types per group.
+    account/search/jobs/company/enrichment/utils/changelog/feedback/identity/privacy.ts  Response schemas + inferred types per group.
     index.ts      Re-exports the public type surface.
 scripts/gen-enums.ts        --fetch pulls the live spec, de-dups, rewrites the cache + enums.ts;
                             default/--check render from the cache offline (CI drift guard).
@@ -383,8 +384,9 @@ from 3.0.0 on. Code matching the *string* `"FairUsageLimitError"` breaks now, no
   (`number | "unlimited"`) is shared by `FairUsage.records_remaining`,
   `KeyInfo.records_remaining`, `KeyInfo.max_requests_per_seconds`, and
   `SearchLimit.max_results_total`. The public
-  `/changelog/` (a top-level array) and `/v2/feedback` are the two endpoints without the
-  block; `FeedbackResponse` is a plain `blitzObject`, exempted by name in the sweep.
+  `/changelog/` (a top-level array), `/v2/feedback` and `/v2/privacy/opt-outs` are the three
+  endpoints without the block; `FeedbackResponse` and `OptOutsResponse` are plain
+  `blitzObject`s, exempted by name in the sweep.
 - **Every `array | null` list coerces to `[]`** through `blitzList`, with no
   exceptions — `experiences`, `skills`, `education`, `certifications` and
   `specialties`. `specialties` was the lone holdout until 2026-09-22 (see the
@@ -466,6 +468,25 @@ bootstrap) is documented in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
   `confidence`); all three are in the sweep's `SUB_MODELS`. Cost: 1 record for `matched` or
   `ambiguous`, 0 for `not_found`. No live call was made; the fixtures use the spec's
   property examples.
+
+- **2026-12-03** — Added `privacy.opt_outs()` (`GET /v2/privacy/opt-outs`, changelog
+  2026-12-03), in a new `client.privacy` namespace for the spec's `Privacy` tag; the method
+  name is the last path segment, same name in `blitz-api-py`. It lists the people the
+  account received who asked to have their data deleted or not sold or shared, removed in
+  the last 90 days, newest first. 0 records; every API key can call it. **Request:**
+  `OptOutsParams`, query parameters `max_results` (1–100, default 50, its own range rather
+  than the search page size, so it overrides the `CursorPaginatedParams` doc) and `cursor`
+  (up to 1,000 characters), plus the client-side `max_items`. It is the first paginated
+  GET, so `paginate.ts` gains `cursor_query_page()`, the same walk as `cursor_page()` with
+  the paging keys in the query string. **Response:** `OptOutsResponse`, the cursor fields
+  (`results`, `results_length`, `max_results`, `cursor`) around `OptOut` (`id`,
+  `requested_at` `YYYY-MM-DD`, `action`, `linkedin_urls`, `email_hashes`, `phone_hashes`).
+  `action` is the spec's const `delete_and_suppress`, kept a loose string like
+  `ChangelogEntry.type`. **It has no `fair_usage`:** the spec's `200` schema is closed and
+  lists only those four keys, so it is `blitzObject(cursor_fields(OptOut))`, not
+  `cursor_envelope`; `cursor_fields` is now exported for it. `OptOutsResponse` joins
+  `FeedbackResponse` in `NO_FAIR_USAGE`, and `OptOut` is in `SUB_MODELS`. One live call
+  returned an empty page; the fixtures use the spec's property examples (fictitious values).
 
 - **2026-11-23** — Added `feedback.send()` (`POST /v2/feedback`, changelog 2026-11-20), in a
   new `client.feedback` namespace: the spec gives it its own `Feedback` tag, so its own

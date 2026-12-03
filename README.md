@@ -177,7 +177,7 @@ always call the API from your backend.
 
 ## Endpoints
 
-All methods are grouped into nine namespaces:
+All methods are grouped into ten namespaces:
 
 | Namespace | Methods |
 | --- | --- |
@@ -190,6 +190,7 @@ All methods are grouped into nine namespaces:
 | `client.changelog` | `list()` |
 | `client.feedback` | `send()` |
 | `client.identity` | `person_match()`, `company_match()` |
+| `client.privacy` | `opt_outs()` |
 
 Each method takes a single options object (snake_case keys) and returns a typed,
 Zod-validated response (also snake_case). Enum-backed filter fields (e.g.
@@ -202,8 +203,9 @@ import { INDUSTRY } from "blitz-api-js"; // the full value array (536 values: 53
 import type { CompanyFilter, Industry } from "blitz-api-js";
 ```
 
-The seven list methods — `search.people`, `search.companies`, `search.employee_finder`,
-`jobs.search`, `jobs.company`, `company.tam_by_jobs`, `company.tam_by_people` — return a
+The eight list methods — `search.people`, `search.companies`, `search.employee_finder`,
+`jobs.search`, `jobs.company`, `company.tam_by_jobs`, `company.tam_by_people`,
+`privacy.opt_outs` — return a
 paginated `PagePromise` instead of a plain response (see [Pagination](#pagination)).
 `waterfall_icp`, `changelog.list`, `feedback.send`, and the `enrichment`/`identity`/`utils`/`account`
 methods return their response directly.
@@ -273,6 +275,26 @@ if (person.status === "matched") console.log(person.match?.linkedin_url, person.
 
 const company = await client.identity.company_match({ company_name: "Acme", location: "Lyon, France" });
 for (const c of company.candidates) console.log(c.name, c.domain, c.confidence);
+```
+
+`client.privacy.opt_outs` lists the people your account received who asked to have their
+data deleted or not sold or shared, and who were removed in the last 90 days, newest first
+(0 records; every API key can call it). Each opt-out has a stable `id`, `requested_at`
+(`YYYY-MM-DD`), `action` (`delete_and_suppress`: delete the data you received and add these
+identifiers to your suppression list), and only the values your account received:
+`linkedin_urls` as they are, `email_hashes` and `phone_hashes` as SHA-256 in lower-case hex.
+Hash an email trimmed and in lower case, and a phone in E.164 (`+` and digits), to match
+your own contacts. `max_results` is 1 to 100 per page (default 50):
+
+```ts
+import { createHash } from "node:crypto";
+
+const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
+const optedOut = new Set<string>();
+for await (const optOut of client.privacy.opt_outs()) {
+  for (const hash of optOut.email_hashes) optedOut.add(hash);
+}
+const remove = optedOut.has(sha256(" Jane.Doe@Example.com ".trim().toLowerCase()));
 ```
 
 `is_recent_hire` (people whose job started in the last 90 days) sits inside the `people`
@@ -353,7 +375,7 @@ missing, or when a past position has no `job_end_date`.
 ## Pagination
 
 `search.people`, `search.companies`, `jobs.search`, `jobs.company`,
-`company.tam_by_jobs` and `company.tam_by_people` are **cursor**-paginated;
+`company.tam_by_jobs`, `company.tam_by_people` and `privacy.opt_outs` are **cursor**-paginated;
 `search.employee_finder` is
 **page**-paginated. Each returns a `PagePromise` you can either `await` for the first
 page or `for await` to stream every item across all pages — each page is fetched on
@@ -463,7 +485,7 @@ console.log(page.response.fair_usage?.records_used);
 ```
 
 `rate_limit` is absent on `account.key_info()`, the one endpoint that is not rate
-limited. `feedback.send()` returns no `fair_usage` block. Every field is optional, so a response from a deployment that predates
+limited. `feedback.send()` and `privacy.opt_outs()` return no `fair_usage` block. Every field is optional, so a response from a deployment that predates
 the block still parses.
 
 ## Error handling
