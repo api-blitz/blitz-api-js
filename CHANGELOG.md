@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.8.0](https://github.com/api-blitz/blitz-api-js/compare/v3.7.0...v3.8.0) (2026-12-03)
+
+
+### Features
+
+* add privacy.opt_outs for GET /v2/privacy/opt-outs ([#47](https://github.com/api-blitz/blitz-api-js/issues/47)) ([4b93152](https://github.com/api-blitz/blitz-api-js/commit/4b9315226dc726a8f8d42c8d1fef8ecde813c892))
+
 ## [3.7.0](https://github.com/api-blitz/blitz-api-js/compare/v3.6.0...v3.7.0) (2026-11-27)
 
 
