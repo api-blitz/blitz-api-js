@@ -14,9 +14,9 @@ export class PrivacyResource {
   /**
    * List the people your account received who asked to have their data deleted or not
    * sold or shared, and who were removed in the last 90 days, newest first. Each opt-out
-   * gives only the values your account received: LinkedIn URLs as they are, emails and
-   * phones as SHA-256 hashes. Hash your own contacts the same way to match them. Costs 0
-   * records, and every API key can call it. Paginated by cursor.
+   * gives only the values your account received, as plain values: LinkedIn URLs as they
+   * are, emails trimmed and in lower case, phones in E.164. Put your own contacts in the same
+   * form to match them. Costs 0 records, and every API key can call it. Paginated by cursor.
    */
   opt_outs(
     params: OptOutsParams = {},

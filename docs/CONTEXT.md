@@ -435,6 +435,14 @@ bootstrap) is documented in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 ## 10. Decision log
 
+- **2026-12-07** — Breaking: `OptOut` reads `emails` and `phones` in place of `email_hashes`
+  and `phone_hashes` (API change on `GET /v2/privacy/opt-outs`). The API now gives each value
+  the account received in clear: emails trimmed and in lower case, phones in E.164, or digits
+  only when a number was sent without a country code. The hash fields are removed with no
+  alias: this is a breaking change, released as a major version. The
+  fixtures use the spec's new examples (`jane.doe@example.com`, `+33612345678`). Release as
+  `feat!`.
+
 - **2026-11-27** — Added `KeyInfo.limits` (changelog 2026-11-27, "Your plan can set how many
   results a search returns across all pages"): a `blitzList` of the new `SearchLimit` sub-model
   (`path`, `max_results_per_page`, `max_results_total` as `MeteredValue`, since the spec types it
