@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.0.0](https://github.com/api-blitz/blitz-api-js/compare/v3.8.0...v4.0.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* OptOut.email_hashes and OptOut.phone_hashes are removed. Read OptOut.emails and OptOut.phones, and match your contacts on the clear values.
+
+### Features
+
+* opt-outs give emails and phones in clear, not hashes ([1467ea3](https://github.com/api-blitz/blitz-api-js/commit/1467ea3658a2a3111b27d4b55e373a1dfb024c9b))
+
 ## [3.8.0](https://github.com/api-blitz/blitz-api-js/compare/v3.7.0...v3.8.0) (2026-12-03)
 
 
