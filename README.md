@@ -281,20 +281,18 @@ for (const c of company.candidates) console.log(c.name, c.domain, c.confidence);
 data deleted or not sold or shared, and who were removed in the last 90 days, newest first
 (0 records; every API key can call it). Each opt-out has a stable `id`, `requested_at`
 (`YYYY-MM-DD`), `action` (`delete_and_suppress`: delete the data you received and add these
-identifiers to your suppression list), and only the values your account received:
-`linkedin_urls` as they are, `email_hashes` and `phone_hashes` as SHA-256 in lower-case hex.
-Hash an email trimmed and in lower case, and a phone in E.164 (`+` and digits), to match
-your own contacts. `max_results` is 1 to 100 per page (default 50):
+identifiers to your suppression list), and only the values your account received, as
+plain values: `linkedin_urls` as they are, `emails` trimmed and in lower case, `phones` in
+E.164 (`+`, country code, number). Put an email trimmed and in lower case, and a phone in
+E.164, to match your own contacts. `max_results` is 1 to 100 per page (default 50):
 
 ```ts
-import { createHash } from "node:crypto";
-
-const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 const optedOut = new Set<string>();
 for await (const optOut of client.privacy.opt_outs()) {
-  for (const hash of optOut.email_hashes) optedOut.add(hash);
+  for (const email of optOut.emails) optedOut.add(email);
+  for (const phone of optOut.phones) optedOut.add(phone);
 }
-const remove = optedOut.has(sha256(" Jane.Doe@Example.com ".trim().toLowerCase()));
+const remove = optedOut.has(" Jane.Doe@Example.com ".trim().toLowerCase());
 ```
 
 `is_recent_hire` (people whose job started in the last 90 days) sits inside the `people`

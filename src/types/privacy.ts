@@ -6,10 +6,9 @@ import { blitzList, blitzObject } from "./models.js";
 
 /**
  * A person your account received who asked to have their data deleted or not sold or
- * shared. Only the values your account received are listed. Emails and phones come only
- * as SHA-256 hashes (lower-case hex): an email is trimmed and put in lower case before
- * hashing, a phone is written in E.164 (`+` and digits only), or as digits only when it was
- * sent without a country code.
+ * shared. Only the values your account received are listed, as plain values: an email is
+ * trimmed and in lower case, a phone is in E.164 (`+` and digits only), or digits only when
+ * it was sent without a country code.
  */
 export const OptOut = blitzObject({
   /** The id of this opt-out, the same on every call. Store it to skip opt-outs you applied. */
@@ -24,10 +23,13 @@ export const OptOut = blitzObject({
   action: z.string().nullish(),
   /** The person's LinkedIn profile URLs that your account received. */
   linkedin_urls: blitzList(z.string()),
-  /** SHA-256 (lower-case hex) of each email your account received. */
-  email_hashes: blitzList(z.string()),
-  /** SHA-256 (lower-case hex) of each phone your account received. */
-  phone_hashes: blitzList(z.string()),
+  /** Each email your account received, trimmed and in lower case. */
+  emails: blitzList(z.string()),
+  /**
+   * Each phone your account received, in E.164 (`+`, country code, number). A number sent
+   * without a country code comes as digits only, as it was sent.
+   */
+  phones: blitzList(z.string()),
 });
 export type OptOut = z.infer<typeof OptOut>;
 

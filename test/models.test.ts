@@ -25,6 +25,7 @@ import {
   KeyInfo,
   LinkedinToDomainResponse,
   MxRecord,
+  OptOut,
   OptOutsResponse,
   PeopleSearchResponse,
   PersonEnrichmentResponse,
@@ -273,14 +274,16 @@ describe("response models", () => {
     const [optOut] = resp.results;
     expect(optOut?.action).toBe("delete_and_suppress");
     expect(optOut?.requested_at).toBe("2026-11-06");
-    expect(optOut?.email_hashes).toEqual([
-      "86e0b9e56c17cc4d12387e1949b85053fbe73bc3ce5a1188713a9d300cc6133d",
-    ]);
+    expect(optOut?.emails).toEqual(["jane.doe@example.com"]);
+    expect(optOut?.phones).toEqual(["+33612345678"]);
     expect(resp.cursor).toBeNull();
     expect(Object.keys(OptOutsResponse.shape)).not.toContain("fair_usage");
+    expect(Object.keys(OptOut.shape)).not.toContain("email_hashes");
+    expect(Object.keys(OptOut.shape)).not.toContain("phone_hashes");
     // A missing or null list reads as [], like every other list.
-    const sparse = OptOutsResponse.parse({ results: [{ id: "x", phone_hashes: null }] });
-    expect(sparse.results[0]?.phone_hashes).toEqual([]);
+    const sparse = OptOutsResponse.parse({ results: [{ id: "x", phones: null }] });
+    expect(sparse.results[0]?.phones).toEqual([]);
+    expect(sparse.results[0]?.emails).toEqual([]);
     expect(sparse.results[0]?.linkedin_urls).toEqual([]);
   });
 
