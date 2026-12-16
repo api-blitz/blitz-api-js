@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.0](https://github.com/api-blitz/blitz-api-js/compare/v4.0.0...v4.1.0) (2026-12-16)
+
+
+### Features
+
+* add client.signal for employee and job posting growth ([e925a3f](https://github.com/api-blitz/blitz-api-js/commit/e925a3ff56ce258f9bedf90379e7af46398b8c00))
+* add client.signal for employee and job posting growth ([81ced70](https://github.com/api-blitz/blitz-api-js/commit/81ced70a0df2a399b48dec1dec5cdf55325c9f41))
+
 ## [4.0.0](https://github.com/api-blitz/blitz-api-js/compare/v3.8.0...v4.0.0) (2026-12-10)
 
 
