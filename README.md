@@ -177,7 +177,7 @@ always call the API from your backend.
 
 ## Endpoints
 
-All methods are grouped into ten namespaces:
+All methods are grouped into eleven namespaces:
 
 | Namespace | Methods |
 | --- | --- |
@@ -191,6 +191,7 @@ All methods are grouped into ten namespaces:
 | `client.feedback` | `send()` |
 | `client.identity` | `person_match()`, `company_match()` |
 | `client.privacy` | `opt_outs()` |
+| `client.signal` | `employee_growth()`, `employee_growth_by_job_title()`, `job_posting_growth()`, `job_posting_growth_by_job_title()` |
 
 Each method takes a single options object (snake_case keys) and returns a typed,
 Zod-validated response (also snake_case). Enum-backed filter fields (e.g.
@@ -207,7 +208,7 @@ The eight list methods — `search.people`, `search.companies`, `search.employee
 `jobs.search`, `jobs.company`, `company.tam_by_jobs`, `company.tam_by_people`,
 `privacy.opt_outs` — return a
 paginated `PagePromise` instead of a plain response (see [Pagination](#pagination)).
-`waterfall_icp`, `changelog.list`, `feedback.send`, and the `enrichment`/`identity`/`utils`/`account`
+`waterfall_icp`, `changelog.list`, `feedback.send`, and the `enrichment`/`identity`/`signal`/`utils`/`account`
 methods return their response directly.
 
 The two `client.company` methods build a Total Addressable Market of companies, each
@@ -293,6 +294,35 @@ for await (const optOut of client.privacy.opt_outs()) {
   for (const phone of optOut.phones) optedOut.add(phone);
 }
 const remove = optedOut.has(" Jane.Doe@Example.com ".trim().toLowerCase());
+```
+
+The four `client.signal` methods count, month by month for 12 months, the employees of a
+company (`employee_growth`, `employee_growth_by_job_title`) or the jobs it posted
+(`job_posting_growth`, `job_posting_growth_by_job_title`). Each takes a
+`company_linkedin_url` and returns `months`, one `{ month, count }` per month (`month` is
+`YYYY-MM`). The employee counts are taken on the last day of each of the 12 months that end
+two months ago; the job posting counts cover the last 12 months, the current month up to
+today. `employee_growth` filters by `job_function` (default `All`) and `country_code` (where
+the people live, default `World`), `job_posting_growth` by `country_code` (the job location).
+The two `_by_job_title` methods take `job_titles` (1 to 50 phrases: `[Head of Sales]` matches
+the whole title exactly, `"Head of Sales"` the words side by side) and `country_codes`
+(default `["World"]`). 1 record when at least one month is above zero; an unknown company
+gives `found: false` with no months, for 0 records:
+
+```ts
+const headcount = await client.signal.employee_growth({
+  company_linkedin_url: "https://www.linkedin.com/company/openai",
+  job_function: "Engineering",
+  country_code: "US",
+});
+for (const m of headcount.months) console.log(m.month, m.count);
+
+const postings = await client.signal.job_posting_growth_by_job_title({
+  company_linkedin_url: "https://www.linkedin.com/company/openai",
+  job_titles: ["Software Engineer", "[Head of Sales]"],
+  country_codes: ["US", "FR"],
+});
+if (postings.found) console.log(postings.months.map((m) => m.count));
 ```
 
 `is_recent_hire` (people whose job started in the last 90 days) sits inside the `people`

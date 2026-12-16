@@ -404,6 +404,7 @@ describe("response models", () => {
       "Experience",
       "FairUsage",
       "FairUsageRateLimit",
+      "GrowthMonth",
       "HQ",
       "Job",
       "Location",

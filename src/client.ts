@@ -22,6 +22,7 @@ import { IdentityResource } from "./resources/identity.js";
 import { JobsResource } from "./resources/jobs.js";
 import { PrivacyResource } from "./resources/privacy.js";
 import { SearchResource } from "./resources/search.js";
+import { SignalResource } from "./resources/signal.js";
 import { UtilsResource } from "./resources/utils.js";
 import type { RequestOptions } from "./types/filters.js";
 
@@ -87,6 +88,7 @@ export class BlitzAPI {
   #feedback?: FeedbackResource;
   #identity?: IdentityResource;
   #privacy?: PrivacyResource;
+  #signal?: SignalResource;
 
   constructor(options: BlitzAPIOptions = {}) {
     const apiKey = options.api_key ?? globalThis.process?.env?.[C.API_KEY_ENV_VAR];
@@ -243,6 +245,12 @@ export class BlitzAPI {
   get privacy(): PrivacyResource {
     this.#privacy ??= new PrivacyResource(this);
     return this.#privacy;
+  }
+
+  /** Signal: the employees and the job postings of a company, month by month. */
+  get signal(): SignalResource {
+    this.#signal ??= new SignalResource(this);
+    return this.#signal;
   }
 }
 

@@ -757,6 +757,82 @@ export interface CompanyMatchParams {
 }
 
 /**
+ * Params for `signal.employee_growth`. Only `company_linkedin_url` is required; the API
+ * rejects any other field.
+ */
+export interface EmployeeGrowthParams extends CompanyLinkedinUrlParams {
+  /**
+   * Job function to count, or `All` (the server default) for every job function. Each person
+   * counts under one job function only. `Other` also counts the positions with no classified
+   * job function.
+   */
+  job_function?: JobFunctionValue | "All";
+  /**
+   * Two-letter ISO 3166-1 country code of where the people live today, such as `FR` or `GB`,
+   * or `World` (the server default) for every country. Letter case does not matter, and `UK`
+   * is read as `GB`.
+   */
+  country_code?: string;
+}
+
+/**
+ * Params for `signal.employee_growth_by_job_title`. `company_linkedin_url` and `job_titles`
+ * are required; the API rejects any other field.
+ */
+export interface EmployeeGrowthByJobTitleParams extends CompanyLinkedinUrlParams {
+  /**
+   * Job titles to count, 1 to 50. A person matches when the title of their position at the
+   * company has all the words of at least one phrase. Put a phrase in square brackets, such as
+   * `[Head of Sales]`, to match the whole title exactly, ignoring case and accents. Put a
+   * phrase in double quotes, such as `"Head of Sales"`, to match its words side by side and in
+   * that order, anywhere in the title. Words outside the quotes must also match, in any order.
+   */
+  job_titles: string[];
+  /**
+   * Two-letter ISO 3166-1 country codes where the people live, 1 to 50, such as `FR` or `GB`.
+   * A person matches when they live in one of them. Letter case does not matter, and `UK` is
+   * read as `GB`. Leave it out (the server default is `["World"]`) or put `World` in the
+   * list to count every country.
+   */
+  country_codes?: string[];
+}
+
+/**
+ * Params for `signal.job_posting_growth`. Only `company_linkedin_url` is required; the API
+ * rejects any other field.
+ */
+export interface JobPostingGrowthParams extends CompanyLinkedinUrlParams {
+  /**
+   * Two-letter ISO 3166-1 country code of the job location to count, such as `FR` or `GB`,
+   * or `World` (the server default) for every country. Letter case does not matter, and `UK`
+   * is read as `GB`.
+   */
+  country_code?: string;
+}
+
+/**
+ * Params for `signal.job_posting_growth_by_job_title`. `company_linkedin_url` and
+ * `job_titles` are required; the API rejects any other field.
+ */
+export interface JobPostingGrowthByJobTitleParams extends CompanyLinkedinUrlParams {
+  /**
+   * Job titles to count, 1 to 50. A posting matches when its title has all the words of at
+   * least one phrase. Put a phrase in square brackets, such as `[Head of Sales]`, to match the
+   * whole title exactly, ignoring case and accents. Put a phrase in double quotes, such as
+   * `"Head of Sales"`, to match its words side by side and in that order, anywhere in the
+   * title. Words outside the quotes must also match, in any order.
+   */
+  job_titles: string[];
+  /**
+   * Two-letter ISO 3166-1 country codes of the job location to count, 1 to 50, such as `FR`
+   * or `GB`. A posting matches when it is in at least one of them. Letter case does not
+   * matter, and `UK` is read as `GB`. Leave it out (the server default is `["World"]`) or
+   * put `World` in the list to count every country.
+   */
+  country_codes?: string[];
+}
+
+/**
  * Params for `changelog.list` — the public Blitz API changelog.
  *
  * The endpoint is **public** (no records, and it works regardless of API-key

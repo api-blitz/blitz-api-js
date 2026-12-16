@@ -75,6 +75,17 @@ const PROPERTY_TO_CLASS: Record<string, string> = {
   provider: "MxProvider",
 };
 
+/**
+ * Values that an endpoint adds to a mapped enum to turn its filter off. They are dropped
+ * before the occurrences are compared, so they are not a divergence and never reach the
+ * generated enum. `job_function` on `/v2/signal/company-employee-growth` takes `All`
+ * (every job function) on top of the `JobFunction` values; `EmployeeGrowthParams` adds
+ * `"All"` to its type by hand.
+ */
+const NO_FILTER_VALUES: Record<string, readonly string[]> = {
+  JobFunction: ["All"],
+};
+
 /** OpenAPI/JSON-Schema keywords skipped when resolving an enum's owning property. */
 const STRUCTURAL = new Set([
   "items",
@@ -157,7 +168,8 @@ export function extractEnums(spec: unknown): Record<string, string[]> {
       const jsonPath = path.join(".");
       const className = owner ? PROPERTY_TO_CLASS[owner] : undefined;
       if (className) {
-        const values = dedupeValues(enumVal as string[]);
+        const noFilter = NO_FILTER_VALUES[className] ?? [];
+        const values = dedupeValues(enumVal as string[]).filter((v) => !noFilter.includes(v));
         const prev = found.get(className);
         if (!prev) {
           found.set(className, { values, path: jsonPath });
