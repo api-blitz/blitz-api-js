@@ -13,7 +13,7 @@
 The official **typed TypeScript SDK for the Blitz API** (https://blitz-api.ai), a
 B2B data / GTM REST API (people & company search, contact enrichment, utilities).
 It is an **idiomatic, async-only port of the Python SDK `blitz-api-py`** and
-behaves the same way over all 25 endpoints. `blitz-api-py` covers the same
+behaves the same way over all 29 endpoints. `blitz-api-py` covers the same
 surface, jobs included — keep the two at parity, and cross-check the sibling SDK
 when changing any endpoint. (As of 2026-10-26 `blitz-api-py` 4.1.0 on `main` carries the
 `fair_usage` / `records_remaining` sync, `tam_by_people`, the `field_of_study` removal and
@@ -56,8 +56,8 @@ Distribution name: **`blitz-api-js`** (npm, unscoped, public).
   declares the older `{success, error:{code, message}}`, and only on `domain-to-linkedin`.
   400 is a request body that is not valid JSON (the SDK always sends JSON) · 429 rate limited
   (the SDK waits `Retry-After`, which the API sets to 1 s; 60 s if absent) · **503 partial
-  search failure**, explicitly retriable — the runtime spec declares it on all ten search,
-  jobs, TAM and company-distribution endpoints (since 2026-08-05 the search/jobs endpoints
+  search failure**, explicitly retriable — the runtime spec declares it on all fourteen search,
+  jobs, TAM, company-distribution and Signals endpoints (since 2026-08-05 the search/jobs endpoints
   return it instead of a truncated page) · 5xx server error. The SDK already handles all of it with no
   special-casing: 503 falls under `>= 500` so it retries as a `ServerError`, and 422 is a
   non-retried `APIStatusError` whose `message` is the body's one-line summary and whose
@@ -71,7 +71,7 @@ Distribution name: **`blitz-api-js`** (npm, unscoped, public).
   success bodies without the block (see the 2026-11-23 and 2026-12-03 decision-log entries). Also mirrored in the `x-records-used`/`x-records-remaining` response
   headers; the SDK reads neither header.
 
-### Endpoint → method → response model (all 25)
+### Endpoint → method → response model (all 29)
 
 | HTTP | Path | SDK method | Response model |
 | --- | --- | --- | --- |
@@ -100,6 +100,10 @@ Distribution name: **`blitz-api-js`** (npm, unscoped, public).
 | POST | `/v2/identity/person-match` | `identity.person_match()` | `PersonMatchResponse` |
 | POST | `/v2/identity/company-match` | `identity.company_match()` | `CompanyMatchResponse` |
 | GET | `/v2/privacy/opt-outs` | `privacy.opt_outs()` | `OptOutsResponse` |
+| POST | `/v2/signal/company-employee-growth` | `signal.employee_growth()` | `EmployeeGrowthResponse` |
+| POST | `/v2/signal/company-employee-growth-by-job-title` | `signal.employee_growth_by_job_title()` | `EmployeeGrowthByJobTitleResponse` |
+| POST | `/v2/signal/company-job-posting-growth` | `signal.job_posting_growth()` | `JobPostingGrowthResponse` |
+| POST | `/v2/signal/company-job-posting-growth-by-job-title` | `signal.job_posting_growth_by_job_title()` | `JobPostingGrowthByJobTitleResponse` |
 
 ### Re-deriving the API surface
 
@@ -206,7 +210,7 @@ src/
                   search.*, jobs.* and company.tam_by_* lists. CursorPage/OffsetPage
                   read results/cursor/total_pages straight off the response, via the
                   CursorEnvelope/OffsetEnvelope constraints — no accessor callbacks.
-  resources/      One module per resource namespace (account/search/jobs/company/enrichment/utils/changelog/feedback/identity/privacy).
+  resources/      One module per resource namespace (account/search/jobs/company/enrichment/utils/changelog/feedback/identity/privacy/signal).
     paginate.ts   INTERNAL. cursor_page()/cursor_query_page()/offset_page(): the one place a paginated method
                   builds its request — strips max_items, rewrites the paging key, threads
                   options into every page fetch. The eight paginated methods are one line each.
@@ -225,7 +229,7 @@ src/
                   SalesRegion/JobFunction/JobLevel/LastFundingType/Seniority/
                   EmploymentType/WorkArrangement/MxProvider(66). Never hand-edit (see §7).
     filters.ts    Request filter interfaces + *Value aliases + per-method *Params interfaces.
-    account/search/jobs/company/enrichment/utils/changelog/feedback/identity/privacy.ts  Response schemas + inferred types per group.
+    account/search/jobs/company/enrichment/utils/changelog/feedback/identity/privacy/signal.ts  Response schemas + inferred types per group.
     index.ts      Re-exports the public type surface.
 scripts/gen-enums.ts        --fetch pulls the live spec, de-dups, rewrites the cache + enums.ts;
                             default/--check render from the cache offline (CI drift guard).
@@ -434,6 +438,30 @@ bootstrap) is documented in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 ---
 
 ## 10. Decision log
+
+- **2026-12-16** — Added a `client.signal` namespace (the spec's `Signals` tag):
+  `employee_growth()` (`POST /v2/signal/company-employee-growth`),
+  `employee_growth_by_job_title()` (`POST /v2/signal/company-employee-growth-by-job-title`),
+  `job_posting_growth()` (`POST /v2/signal/company-job-posting-growth`) and
+  `job_posting_growth_by_job_title()` (`POST /v2/signal/company-job-posting-growth-by-job-title`).
+  The namespace is the path group (`/v2/signal`), and the method names drop the `company_`
+  prefix of the path; same names in `blitz-api-py`. **Requests:** `EmployeeGrowthParams` (`company_linkedin_url`, `job_function`
+  with the server default `All`, `country_code` with the server default `World`),
+  `JobPostingGrowthParams` (`company_linkedin_url`, `country_code`), and
+  `EmployeeGrowthByJobTitleParams` / `JobPostingGrowthByJobTitleParams`
+  (`company_linkedin_url`, `job_titles` with 1 to 50 phrases, `country_codes` with 1 to 50
+  codes and the server default `["World"]`). The spec closes the four objects; the caps are
+  documented, not enforced. The country codes stay plain strings: the spec gives them no enum.
+  `job_function` is the `JobFunction` enum plus `All`, so `gen-enums` drops `All`
+  (`NO_FILTER_VALUES`) before it compares the occurrences: `JobFunction` keeps its 22 values,
+  the divergence guard still covers the other values, and `EmployeeGrowthParams` adds `"All"`
+  by hand. **Responses:** four `v2_response` models with `found`, `company_linkedin_url`, the
+  filters as the API read them (`job_function` and `country_code`, or `job_titles` and
+  `country_codes`) and `months`, a `blitzList` of the new `GrowthMonth` (`month` as `YYYY-MM`,
+  `count`), which is in the sweep's `SUB_MODELS`. An unknown company gives `found: false` and
+  no months; a known one gets its 12 months, zeros included. Cost: 1 record when at least one
+  month is above zero. No live call was made; the models follow the spec of the four
+  endpoints.
 
 - **2026-12-07** — Breaking: `OptOut` reads `emails` and `phones` in place of `email_hashes`
   and `phone_hashes` (API change on `GET /v2/privacy/opt-outs`). The API now gives each value

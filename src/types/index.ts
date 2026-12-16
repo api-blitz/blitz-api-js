@@ -18,4 +18,5 @@ export * from "./jobs.js";
 export * from "./privacy.js";
 export * from "./search.js";
 export * from "./shared.js";
+export * from "./signal.js";
 export * from "./utils.js";
