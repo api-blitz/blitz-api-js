@@ -42,7 +42,15 @@ export type WorkArrangementValue = WorkArrangement | (string & {});
  * Every filter list on the search endpoints is capped at **50 entries** server
  * side (**10** in a waterfall tier's `location`, **20** in `job_description.exclude` on
  * `search.people`, `company.tam_by_people` and `search.employee_finder`); a longer list
- * is rejected with a `422`. Split a longer list across several requests.
+ * is rejected with a `422`. Split a longer list across several requests. The country code
+ * lists are the exception: they take up to **150** codes (since 2026-12-21), also in a
+ * waterfall tier.
+ *
+ * In a text filter, all the words of a phrase must match, in any order. Put words in double
+ * quotes inside a phrase (`'"Head of Sales"'`) to match them side by side and in that order;
+ * words outside the quotes must still all match (since 2026-12-15). Double quotes work in
+ * the job title, job description, education, city, state, company name, keywords and lead
+ * investor filters.
  */
 export interface KeywordFilter {
   include?: string[];
@@ -128,6 +136,9 @@ export interface RangeFilter {
  * filter is off, also when the list holds other codes. `exclude` does not accept it.
  *
  * `include` never matches a record with no country on file, and `exclude` never drops one.
+ *
+ * Each list takes up to **150** codes (since 2026-12-21; before, 50, and 10 in a waterfall
+ * tier). A longer list is rejected with a `422`.
  */
 export interface CountryCodeFilter {
   include?: string[];
@@ -215,7 +226,11 @@ export interface PeopleCompanyFilter extends CompanyFilter {
   linkedin_url?: string[];
 }
 
-/** Job-title filter. Wrap a value in `[brackets]` for an exact match. */
+/**
+ * Job-title filter. Wrap a value in `[brackets]` to match the whole title exactly. Put words
+ * in double quotes inside a value (`'"Head of Sales"'`) to match them side by side and in
+ * that order, anywhere in the title.
+ */
 export interface PeopleJobTitleFilter {
   include_linkedin_headline?: boolean;
   include?: string[];
@@ -244,7 +259,8 @@ export interface PeopleLocationFilter {
  * `include`/`exclude` phrases are matched against a person's education entries
  * (organization, degree and end year); the tokens of one phrase must co-occur
  * within a **single** entry, so wrap the year in the phrase (`"Stanford 2025"`) to
- * correlate school and year.
+ * correlate school and year. Put words in double quotes inside a phrase
+ * (`'"Computer Science"'`) to match them side by side and in that order.
  *
  * Both year ranges apply to **that same entry** as `include`, and an entry with no
  * such year never matches a bound. Years run 0–2100 and `0` leaves a bound unset; a
@@ -320,8 +336,10 @@ export interface PeopleFilter extends RecentHireFlag {
    * in any order, and several phrases are OR-ed; only the first 10,000 characters of a
    * description are searched. It applies to the same job as the job title and company
    * filters. `[brackets]` give no exact match here: `"[Sales]"` is searched as `Sales`.
-   * `exclude` drops a job whose description has every word of a phrase, and never drops a
-   * job with no description. `include` takes up to 50 phrases, `exclude` up to **20**.
+   * Put words in double quotes inside a phrase (`'"outbound prospecting"'`) to match them
+   * side by side and in that order. `exclude` drops a job whose description has every word
+   * of a phrase, and never drops a job with no description. `include` takes up to 50
+   * phrases, `exclude` up to **20**.
    */
   job_description?: KeywordFilter;
   job_function?: JobFunctionValue[];
@@ -348,22 +366,28 @@ export interface CascadeTier extends RecentHireFlag, JobHistoryFlags {
   /**
    * Phrases matched against the job title (up to 50). Wrap a phrase in `[brackets]`
    * (`"[CEO]"`) for an exact match, ignoring case and accents; otherwise it is a
-   * tokenized full-text match.
+   * tokenized full-text match. Put words in double quotes inside a phrase
+   * (`'"Head of Sales"'`) to match them side by side and in that order, anywhere in the
+   * title; words outside the quotes must also match, in any order.
    */
   include_title: string[];
   /**
    * Where the people of this tier live: the same object as `people.location` on
    * `search.people` ({@link PeopleLocationFilter}). A person must match every field you
    * set; omit it to search the whole world. Each list takes at most **10** values here (a
-   * `422` above).
+   * `422` above), except the `country_code` lists, which take up to **150** codes.
    *
    * A `string[]` of country codes is the legacy form, still accepted: it is read as
-   * `country_code`, and a list holding `"WORLD"` turns the country filter off.
+   * `country_code` (up to 150 codes), and a list holding `"WORLD"` turns the country
+   * filter off.
    */
   location?: PeopleLocationFilter | string[];
   /** Server defaults to `false` when omitted. */
   include_headline_search?: boolean;
-  /** Phrases to exclude from the job title (up to 50); `[brackets]` work as in `include_title`. */
+  /**
+   * Phrases to exclude from the job title (up to 50); `[brackets]` and double quotes work
+   * as in `include_title`.
+   */
   exclude_title?: string[];
 }
 
@@ -393,7 +417,10 @@ export interface WorkArrangementFilter {
 /** Location filter for a job posting (the job's location, not the company HQ). */
 export interface JobLocationFilter {
   city?: KeywordFilter;
-  /** Two-letter ISO 3166-1 codes, in any letter case. `UK` is read as `GB`. */
+  /**
+   * Two-letter ISO 3166-1 codes, in any letter case. `UK` is read as `GB`. Each list takes
+   * up to 150 codes.
+   */
   country_code?: KeywordFilter;
 }
 
@@ -409,7 +436,9 @@ export interface JobFilter {
    * Matched against the job title only (a strict role search). Wrap a phrase in
    * `[brackets]` (`"[Head of Sales]"`) to match the whole title exactly, ignoring case
    * and accents, in `include` or `exclude`; an unbracketed phrase is a tokenized
-   * full-text match, as before.
+   * full-text match, as before. Put words in double quotes inside a phrase
+   * (`'"Director of Marketing"'`) to match them side by side and in that order; this also
+   * works in `description` and `ai_keywords`.
    */
   title?: KeywordFilter;
   description?: KeywordFilter;
@@ -468,7 +497,10 @@ export interface JobCompanyHQFilter {
   city?: KeywordFilter;
   /** Wrap a phrase in `[brackets]` to match the whole state/region exactly, ignoring case and accents. */
   state?: KeywordFilter;
-  /** Two-letter ISO 3166-1 codes, in any letter case. `UK` is read as `GB`. */
+  /**
+   * Two-letter ISO 3166-1 codes, in any letter case. `UK` is read as `GB`. Each list takes
+   * up to 150 codes.
+   */
   country_code?: KeywordFilter;
 }
 
@@ -574,16 +606,16 @@ export interface TamByPeopleParams extends CursorPaginatedParams {
 
 /**
  * Params for `search.employee_finder`. Each list is capped at 50 entries (`422` above),
- * except `job_description.exclude` (20). `job_level`, `job_function`, `job_title`,
- * `job_description` and `is_recent_hire` must all hold in the same job: the person's
- * current job at the company.
+ * except `country_code` (150) and `job_description.exclude` (20). `job_level`,
+ * `job_function`, `job_title`, `job_description` and `is_recent_hire` must all hold in the
+ * same job: the person's current job at the company.
  */
 export interface EmployeeFinderParams extends OffsetPaginatedParams, RecentHireFlag {
   company_linkedin_url: string;
   /**
    * Two-letter ISO 3166-1 country codes such as `US`, in any letter case. `UK` is read
    * as `GB`, and a value of any other length is a `422`. Server default `["WORLD"]` (no
-   * country filter); a list holding `"WORLD"` drops the filter.
+   * country filter); a list holding `"WORLD"` drops the filter. Up to 150 codes.
    */
   country_code?: string[];
   continent?: ContinentValue[];
@@ -595,7 +627,9 @@ export interface EmployeeFinderParams extends OffsetPaginatedParams, RecentHireF
    * same job as `job_level` and `job_function`. A person matches when the title has every
    * word of at least one `include` phrase; `exclude` drops a job whose title matches any
    * phrase. Wrap a phrase in `[brackets]` (`"[Head of Sales]"`) to match the whole title
-   * exactly, ignoring case and accents. Each list takes up to 50 phrases.
+   * exactly, ignoring case and accents. Put words in double quotes inside a phrase
+   * (`'"Head of Sales"'`) to match them side by side and in that order, anywhere in the
+   * title. Each list takes up to 50 phrases.
    *
    * This is a plain {@link KeywordFilter}: unlike `people.job_title` on `search.people`,
    * it has no `include_linkedin_headline`.
@@ -605,9 +639,9 @@ export interface EmployeeFinderParams extends OffsetPaginatedParams, RecentHireF
    * Phrases matched against the description of that same job. Every word of a phrase must
    * appear, in any order, and several phrases are OR-ed; only the first 10,000 characters
    * of a description are searched. `[brackets]` give no exact match here: `"[Sales]"` is
-   * searched as `Sales`. `exclude` drops a job whose description has every word of a
-   * phrase, and never drops a job with no description. `include` takes up to 50 phrases,
-   * `exclude` up to **20**.
+   * searched as `Sales`. Double quotes work as in `job_title`. `exclude` drops a job whose
+   * description has every word of a phrase, and never drops a job with no description.
+   * `include` takes up to 50 phrases, `exclude` up to **20**.
    */
   job_description?: KeywordFilter;
   /** Smallest LinkedIn connection count (0–500, `0` = no lower bound); above 500 is a `422`. */

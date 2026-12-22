@@ -429,8 +429,8 @@ bootstrap) is documented in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 - Rate limiter does not auto-detect your per-endpoint limit from `key_info` (uses 5 rps,
   the free-trial limit — so on a paid plan the default leaves throughput on the table by design).
 - Request-side **list caps are not enforced client-side**: the API rejects any filter list
-  over 50 entries (10 in a waterfall tier's `location`, and a `cascade` over 10 steps) with
-  a `422`. The SDK documents the caps on the filter interfaces but does not validate, so an
+  over 50 entries (10 in a waterfall tier's `location`, 150 in a country code list, and a
+  `cascade` over 10 steps) with a `422`. The SDK documents the caps on the filter interfaces but does not validate, so an
   over-long list surfaces as a server error rather than a type error.
 - `z.looseObject` remains the safety net for response drift, now backed by real response
   `properties` in the runtime spec (see §3) rather than examples alone.
@@ -438,6 +438,24 @@ bootstrap) is documented in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 ---
 
 ## 10. Decision log
+
+- **2026-12-22** — Synced the 2026-12-15 and 2026-12-21 changelog entries. Doc comments,
+  README and this file only: no type, model or enum changed, and `pnpm gen:enums:fetch` gave
+  no difference. **(1) Country code lists take up to 150 codes** (changelog 2026-12-21;
+  before, 50, and 10 in a waterfall tier): `people.location.country_code`,
+  `company.hq.country_code`, `job.location.country_code`, and `country_code` on
+  `search.employee_finder`, in `include` and in `exclude`. The legacy plain list in a
+  waterfall tier's `location` takes 150 too (live calls: 150 codes pass, 151 give a `422` on
+  `cascade[0].location.country_code.include`), and the other lists of a tier keep their cap
+  of 10. The `country_codes` of the two `signal.*_by_job_title` methods keep 1 to 50. The
+  caps stay documented, not enforced. **(2) Double quotes match a phrase** (changelog
+  2026-12-15): words in double quotes inside a filter value match side by side and in that
+  order, and words outside the quotes must still all match, in any order. It works in the job
+  title, job description, education, city, state, company name, keywords and lead investor
+  filters; `[brackets]` keep their exact match where they had it. The value stays a plain
+  string, so no type changed. **Not added:** the eight `POST /v2/enrichment/<name>/bulk`
+  endpoints of the live spec are left out of the SDK on purpose, at the API owner's request.
+  Do not add them in a sync until the owner asks for them.
 
 - **2026-12-16** — Added a `client.signal` namespace (the spec's `Signals` tag):
   `employee_growth()` (`POST /v2/signal/company-employee-growth`),
