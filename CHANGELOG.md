@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.1](https://github.com/api-blitz/blitz-api-js/compare/v4.1.0...v4.1.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* document the 150 country code limit and the double-quote phrase match ([#53](https://github.com/api-blitz/blitz-api-js/issues/53)) ([486f21d](https://github.com/api-blitz/blitz-api-js/commit/486f21df0a6b9484843382502307f666b57d09f4))
+
 ## [4.1.0](https://github.com/api-blitz/blitz-api-js/compare/v4.0.0...v4.1.0) (2026-12-16)
 
 
